@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لعبة اليوم الوطني للأطفال - إصلاح نهائي لرفع صور الأماكن</title>
+  <style>
+    :root{ --sa-green:#0a7b43; --bg:#f6fff8; --white:#fff; --ink:#123; }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:system-ui,"Tajawal",Arial; background:linear-gradient(180deg,#fbfff9,#fff); display:flex; align-items:center; justify-content:center; min-height:100vh; color:var(--ink)}
+    .app{width:min(1000px,98vw); background:var(--white); border:8px solid var(--sa-green); border-radius:22px; overflow:hidden; box-shadow:0 18px 50px rgba(0,0,0,.08)}
+    header{background:var(--sa-green); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center}
+    main{padding:20px}
+    .screen{display:none} .screen.active{display:block}
+    h2{margin:6px 0 8px}
+    .tiny{font-size:12px; color:#456}
+    .footer{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px}
+    .btn{background:var(--sa-green); color:#fff; border:none; padding:12px 16px; border-radius:12px; cursor:pointer; font-weight:800}
+    .small-btn{background:#fff; color:var(--sa-green); border:2px solid var(--sa-green); padding:8px 12px; border-radius:10px; cursor:pointer}
+
+    /* سؤال 1 */
+    .choices{display:grid; grid-template-columns:repeat(2,1fr); gap:18px; margin-top:12px}
+    .big-card{background:#f3fbf6; border-radius:18px; padding:18px; display:flex; align-items:center; justify-content:center; border:2px solid transparent; cursor:pointer; user-select:none; min-height:260px; box-shadow:inset 0 0 0 4px #e6f2ea}
+    .big-card:hover{transform:translateY(-4px); box-shadow:0 10px 22px rgba(0,0,0,.06)}
+    .big-emoji{font-size:min(22vw,190px); line-height:1}
+
+    /* عام */
+    .layout-row{display:flex; gap:16px; align-items:flex-start; margin-top:12px}
+    .side-list{width:360px; display:grid; gap:14px}
+    .card{background:#f3fbf6; border-radius:16px; padding:12px; border:2px solid #cfe9dd; text-align:center; box-shadow:inset 0 0 0 4px #e6f2ea; display:grid; gap:8px; cursor:pointer}
+    .image-wrap{width:100%; aspect-ratio:1/1; background:#fff; border-radius:12px; display:flex; align-items:center; justify-content:center; overflow:hidden; border:2px solid #dbeee4}
+    .image-wrap img, .image-wrap svg{width:100%; height:100%; object-fit:contain}
+    .upload-row{display:flex; gap:8px; justify-content:center; flex-wrap:wrap}
+    .upbtn, .pickbtn{font-size:12px; border:1px dashed #9fd8c4; background:#fff; color:#0a7b43; padding:6px 8px; border-radius:8px; cursor:pointer}
+    .dragging-el{position:fixed; z-index:9999; pointer-events:none; transform:translate(-50%,-50%); width:200px; opacity:0.98; filter:drop-shadow(0 8px 16px rgba(0,0,0,.2))}
+    .map-target{flex:1; min-height:320px; background:radial-gradient(ellipse at top, #ffffff 0%, #f6fff8 60%); border:3px dashed #9fd8c4; border-radius:14px; display:flex; align-items:center; justify-content:center; color:#064; font-weight:900; text-align:center; padding:10px}
+    .grid-targets{display:grid; grid-template-columns:repeat(1,1fr); gap:14px}
+    .target-box{min-height:150px; border:3px dashed #9fd8c4; border-radius:14px; background:#fff; display:flex; align-items:center; justify-content:center; padding:8px; position:relative; flex-direction:column; gap:8px}
+    .target-box.filled{border-style:solid; border-color:#0a7b43; background:#f0fff6; box-shadow:0 0 0 4px #dff4ea inset}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header><div>لعبة اليوم الوطني للأطفال</div><div class="tiny">المس الشاشة لتفعيل الصوت</div></header>
+    <main>
+      <!-- س1 -->
+      <section class="screen active" id="q1">
+        <h2>السؤال 1</h2>
+        <div class="tiny">اختر صورتك 👇</div>
+        <div class="choices">
+          <div class="big-card" data-next="#q2" aria-label="ولد"><div class="big-emoji">👦</div></div>
+          <div class="big-card" data-next="#q2" aria-label="بنت"><div class="big-emoji">👧</div></div>
+        </div>
+        <div class="footer"><div class="tiny">ينتقل تلقائيًا بعد الاختيار</div></div>
+      </section>
+
+      <!-- س2 -->
+      <section class="screen" id="q2">
+        <h2>السؤال 2</h2>
+        <div class="tiny">اسحب الصورة إلى الخريطة أو اضغط للاختيار — ويمكنك استبدال الصورة من زر «رفع»</div>
+        <div class="layout-row">
+          <div class="side-list" id="regionList">
+            <div class="card region" data-region="makkah">
+              <div class="image-wrap" id="img-makkah"></div>
+              <div class="upload-row">
+                <button class="pickbtn" data-pick="img-makkah"></button>
+              </div>
+            </div>
+            <div class="card region" data-region="madinah">
+              <div class="image-wrap" id="img-madinah"></div>
+              <div class="upload-row">
+                <button class="pickbtn" data-pick="img-madinah"></button>
+              </div>
+            </div>
+            <div class="card region" data-region="jeddah">
+              <div class="image-wrap" id="img-jeddah"></div>
+              <div class="upload-row">
+                <button class="pickbtn" data-pick="img-jeddah"></button>
+              </div>
+            </div>
+          </div>
+          <div class="map-target" id="mapTarget" aria-label="الخريطة (مكان الإسقاط)">
+            اسحب هنا
+          </div>
+        </div>
+        <div class="footer">
+          <button class="small-btn" id="backToQ1">رجوع</button>
+        </div>
+      </section>
+
+      <!-- س3 -->
+      <section class="screen" id="q3">
+        <h2>السؤال 3</h2>
+        <div class="tiny">ارفعي صورك على الجهتين (المهن ← الأماكن) من الأزرار الواضحة، أو بالسحب والإفلات.</div>
+
+        <div class="layout-row">
+          <!-- يسار: المهن -->
+          <div class="side-list" id="leftRoles">
+            <div class="card chip" data-role="doctor">
+              <div class="image-wrap" id="role-doctor"></div>
+              <div class="upload-row">
+                <button class="pickbtn" data-pick="role-doctor"></button>
+              </div>
+            </div>
+            <div class="card chip" data-role="teacher">
+              <div class="image-wrap" id="role-teacher"></div>
+              <div class="upload-row">
+                <button class="pickbtn" data-pick="role-teacher"></button>
+              </div>
+            </div>
+            <div class="card chip" data-role="soldier">
+              <div class="image-wrap" id="role-soldier"></div>
+              <div class="upload-row">
+                <button class="pickbtn" data-pick="role-soldier"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- يمين: الأماكن -->
+          <div class="grid-targets" style="flex:1">
+            <div class="target-box target" data-accepts="doctor">
+              <div class="image-wrap" id="place-doctor"></div>
+              <div class="upload-row">
+                <button class="pickbtn" data-pick="place-doctor"></button>
+              </div>
+            </div>
+            <div class="target-box target" data-accepts="teacher">
+              <div class="image-wrap" id="place-teacher"></div>
+              <div class="upload-row">
+                <button class="pickbtn" data-pick="place-teacher"></button>
+              </div>
+            </div>
+            <div class="target-box target" data-accepts="soldier">
+              <div class="image-wrap" id="place-soldier"></div>
+              <div class="upload-row">
+                <button class="pickbtn" data-pick="place-soldier"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="resultBox" class="result" style="display:none"></div>
+        <div class="footer">
+          <button class="small-btn" id="resetAll">إعادة اللعب</button>
+          <button class="btn" id="finishBtn" disabled>إنهاء 🎉</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ===== WebAudio: تصفيق أطفال =====
+    let audioCtx;
+    function ensureAudio(){ if(!audioCtx){ try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ audioCtx=null; } } }
+    function kidsClapCheer(){
+      if(!audioCtx) return;
+      const t0 = audioCtx.currentTime;
+      for(let i=0;i<14;i++){
+        const start = t0 + i*0.055;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type='square'; o.frequency.setValueAtTime(220+Math.random()*200, start);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(0.25+Math.random()*0.12, start+0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, start+0.08+Math.random()*0.04);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(start); o.stop(start+0.13);
+      }
+      const notes=[660, 880, 1320, 1760]; let t=t0+0.25;
+      notes.forEach((f)=>{
+        const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
+        o.type='sine'; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.24, t+0.01); g.gain.exponentialRampToValueAtTime(0.0001, t+0.22);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+0.24); t+=0.12;
+      });
+    }
+    document.addEventListener('pointerdown', function once(){ ensureAudio(); document.removeEventListener('pointerdown', once); }, {passive:true});
+
+    function show(id){
+      document.querySelectorAll('.screen').forEach(s=> s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    // س1
+    document.querySelectorAll('#q1 .big-card').forEach(card=>{
+      card.addEventListener('click', ()=>{ kidsClapCheer(); setTimeout(()=> show('q2'), 350); });
+    });
+
+    // ========== أدوات مساعدة عامة ==========
+    const placeholders = {
+      makkah:`<svg viewBox='0 0 200 200'><rect x='30' y='70' width='140' height='90' rx='10' fill='#1b1b1b' stroke='#b8872b' stroke-width='10'/><rect x='30' y='70' width='140' height='25' fill='#b8872b'/></svg>`,
+      madinah:`<svg viewBox='0 0 200 200'><rect x='40' y='120' width='120' height='40' fill='#dff3ea' stroke='#0a7b43' stroke-width='6'/><circle cx='100' cy='100' r='28' fill='#0a7b43'/></svg>`,
+      jeddah:`<svg viewBox='0 0 200 200'><rect x='0' y='120' width='200' height='60' fill='#77bdf2' /><path d='M0 150 Q25 135 50 150 T100 150 T150 150 T200 150' fill='none' stroke='#4aa3e0' stroke-width='8'/></svg>`,
+      'role-doctor':`<svg viewBox='0 0 180 180'><rect x='50' y='90' width='80' height='60' rx='12' fill='#dff3ea'/></svg>`,
+      'role-teacher':`<svg viewBox='0 0 180 180'><rect x='35' y='60' width='110' height='60' rx='6' fill='#0a7b43'/></svg>`,
+      'role-soldier':`<svg viewBox='0 0 180 180'><rect x='55' y='95' width='70' height='55' rx='10' fill='#aac9b6'/></svg>`,
+      'place-doctor':`<svg viewBox='0 0 220 180'><rect x='30' y='60' width='160' height='90' rx='10' fill='#ffffff'/></svg>`,
+      'place-teacher':`<svg viewBox='0 0 220 180'><rect x='30' y='80' width='160' height='70' rx='8' fill='#fff1c9'/></svg>`,
+      'place-soldier':`<svg viewBox='0 0 260 180'><rect x='50' y='100' width='160' height='40' rx='8' fill='#aac9b6'/></svg>`,
+    };
+
+    function initImageBox(id){
+      const box = document.getElementById(id);
+      const saved = localStorage.getItem('img-'+id);
+      box.innerHTML = saved ? `<img src='${saved}' alt=''>` : (placeholders[id] || '');
+      // دعم السحب والإفلات على الوعاء نفسه
+      ['dragover','dragleave','drop'].forEach(evt=> box.addEventListener(evt, e=> e.preventDefault()));
+      box.addEventListener('dragover', ()=> box.style.outline='3px dashed #0a7b43');
+      box.addEventListener('dragleave', ()=> box.style.outline='none');
+      box.addEventListener('drop', e=>{
+        box.style.outline='none';
+        const f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if(!f) return;
+        const r = new FileReader();
+        r.onload = ()=>{ localStorage.setItem('img-'+id, r.result); box.innerHTML = `<img src='${r.result}' alt=''>`; };
+        r.readAsDataURL(f);
+      });
+    }
+
+    const allBoxes = ['img-makkah','img-madinah','img-jeddah','role-doctor','role-teacher','role-soldier','place-doctor','place-teacher','place-soldier'];
+    allBoxes.forEach(initImageBox);
+
+    // فاتح ملفات برمجي متوافق مع iOS/Android/سطح مكتب
+    function pickFor(key){
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.style.position='fixed';
+      input.style.left='-9999px';
+      document.body.appendChild(input);
+      input.addEventListener('change', ()=>{
+        const file = input.files && input.files[0];
+        if(!file){ document.body.removeChild(input); return; }
+        const reader = new FileReader();
+        reader.onload = ()=>{
+          localStorage.setItem('img-'+key, reader.result);
+          const wrap = document.getElementById(key);
+          if(wrap) wrap.innerHTML = `<img src='${reader.result}' alt=''>`;
+          document.body.removeChild(input);
+        };
+        reader.readAsDataURL(file);
+      }, {once:true});
+      input.click();
+    }
+
+    // أزرار الاختيار لجميع العناصر (مناطق + مهن + أماكن)
+    document.addEventListener('click', (e)=>{
+      const btn = e.target.closest('.pickbtn');
+      if(btn){
+        e.preventDefault();
+        e.stopPropagation();
+        const key = btn.getAttribute('data-pick');
+        pickFor(key);
+      }
+    }, {passive:false});
+
+    // ========== س2: سحب بطاقة المنطقة للخريطة ==========
+    function makePointerDraggable(el, onDrop){
+      el.style.touchAction='none';
+      el.addEventListener('pointerdown', (ev)=>{
+        ev.preventDefault();
+        ensureAudio();
+        const ghost = el.cloneNode(true);
+        ghost.classList.add('dragging-el');
+        document.body.appendChild(ghost);
+        move(ev.clientX, ev.clientY);
+        el.setPointerCapture(ev.pointerId);
+        function move(x,y){ ghost.style.left=x+'px'; ghost.style.top=y+'px'; }
+        function onMove(e){ move(e.clientX, e.clientY); }
+        function onUp(e){
+          el.releasePointerCapture(ev.pointerId);
+          document.removeEventListener('pointermove', onMove);
+          document.removeEventListener('pointerup', onUp);
+          const dropEl = document.elementFromPoint(e.clientX, e.clientY);
+          if(dropEl) onDrop(dropEl, el);
+          ghost.remove();
+        }
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+      });
+    }
+    const mapTarget = document.getElementById('mapTarget');
+    function onRegionDrop(target, el){
+      const isMap = target.closest && target.closest('#mapTarget');
+      if(isMap){
+        kidsClapCheer();
+        mapTarget.textContent = 'تم الاختيار ✅';
+        setTimeout(()=> show('q3'), 600);
+      }
+    }
+    document.querySelectorAll('.region').forEach(rc=>{
+      makePointerDraggable(rc, onRegionDrop);
+      rc.addEventListener('click', ()=>{ kidsClapCheer(); mapTarget.textContent='تم الاختيار ✅'; setTimeout(()=> show('q3'), 600); });
+    });
+    document.getElementById('backToQ1').addEventListener('click', ()=> show('q1'));
+
+    // ========== س3: سحب يمين/يسار ==========
+    function makeDraggableCard(card){
+      makePointerDraggable(card, (target, el)=>{
+        const t = target.closest && target.closest('.target');
+        if(!t) return;
+        const role = el.dataset.role;
+        const accepts = t.dataset.accepts;
+        if(t.classList.contains('filled')) return;
+        if(role === accepts){
+          t.classList.add('filled');
+          kidsClapCheer();
+          state.matches[accepts] = true;
+          checkDone();
+        }else{
+          t.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}], {duration:300});
+        }
+      });
+    }
+
+    const state = { matches: {} };
+    document.querySelectorAll('#leftRoles .chip').forEach(makeDraggableCard);
+
+    function checkDone(){
+      const ok = ['doctor','teacher','soldier'].every(k=>state.matches[k]);
+      if(ok){
+        const rb = document.getElementById('resultBox');
+        rb.style.display='block'; rb.textContent='أحسنت! أنجزت التوصيل 👏';
+        document.getElementById('finishBtn').disabled=false;
+        kidsClapCheer();
+      }
+    }
+
+    document.getElementById('resetAll').addEventListener('click', ()=>{
+      state.matches = {};
+      document.querySelectorAll('.target-box').forEach(t=> t.classList.remove('filled'));
+      const rb = document.getElementById('resultBox');
+      rb.style.display='none'; rb.textContent='';
+      document.getElementById('finishBtn').disabled=true;
+      show('q1');
+    });
+
+    document.getElementById('finishBtn').addEventListener('click', ()=>{
+      kidsClapCheer(); alert('أحسنت! انتهت اللعبة 🎉');
+    });
+  </script>
+</body>
+</html>
